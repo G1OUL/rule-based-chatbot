@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Orbit • Chat</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f8f7f2;color:#232522;font:16px system-ui,sans-serif;height:100dvh;display:flex;flex-direction:column}
+header,.brand,button,.tools,.choices{display:flex;align-items:center;gap:9px}
+header,.tools{justify-content:space-between}
+header{padding:20px 4vw}
+.brand{font-size:23px;letter-spacing:-1px;font-weight:650}
+svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.brand svg{color:#dc5026;width:35px;height:35px}
+button{font:500 14px system-ui;color:inherit;cursor:pointer;background:transparent;border:1px solid #dcdcd5;border-radius:28px;padding:10px 16px}
+button:hover{background:#eeede6}
+main{width:min(760px,93%);margin:auto;display:flex;flex-direction:column;min-height:0}
+#intro{text-align:center;margin-bottom:32px}
+#art{width:142px;height:100px}
+h1{font:normal clamp(34px,5vw,55px) Georgia,serif;letter-spacing:-.05em;margin:10px 0}
+#log{overflow:auto;scrollbar-width:thin;flex:1;padding:0 12px;overflow-wrap:anywhere}
+main.active{flex:1}
+.active #intro,.active .choices,[hidden]{display:none}
+article{line-height:1.65;margin:20px 0 34px;white-space:pre-wrap}
+article.user{background:#eae9e2;max-width:85%;width:fit-content;padding:11px 19px;border-radius:23px 23px 4px;margin-left:auto}
+article:not(.user):before{content:'Orbit';display:block;font-weight:650;margin-bottom:7px;color:#b43d18}
+a{display:block;color:#275e58;font-size:14px;margin-top:10px}
+form{margin:8px 2px;background:white;border:1px solid #dbdad2;border-radius:26px;padding:18px;box-shadow:0 7px 24px #4338190a,0 2px 5px #43381908}
+form:focus-within{border-color:#aba99e}
+textarea{border:none;resize:none;width:100%;font:17px/1.5 system-ui;padding:3px 5px;outline:none;color:inherit}
+#mode{padding:7px 12px;color:#50544c}
+#mode[aria-pressed=true]{background:#ffede3;color:#a13512;border-color:#ebac91}
+#send{background:#d9481d;color:white;border:0;padding:11px}
+#send:hover{background:#b73a16}
+#send:disabled{background:#b9bab4;cursor:wait}
+.choices{justify-content:center;margin:14px auto;flex-wrap:wrap}
+.choices svg{color:#bb4621}
+footer{text-align:center;color:#66675f;font-size:13px;padding:17px}
+@media(max-width:550px){header{padding:14px}.choices{gap:6px}.choices button{font-size:13px;padding:8px}#intro{margin-bottom:12px}form{padding:13px}}
+@media(max-height:570px){#art,.choices{display:none}#intro{margin:0}h1{font-size:28px}footer{padding:6px}}
+</style>
+<header>
+<div class="brand"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="12"/><ellipse cx="18" cy="18" rx="18" ry="5" transform="rotate(-32 18 18)"/></svg>Orbit</div>
+<button id="reset"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>New chat</button>
+</header>
+<main>
+<div id="intro">
+<svg id="art" viewBox="0 0 142 100" aria-hidden="true">
+<defs><pattern id="lines" width="4" height="4" patternUnits="userSpaceOnUse"><path d="M0 1h4" stroke="#a23819" stroke-width="1"/></pattern></defs>
+<g transform="rotate(-22 71 50)">
+<ellipse cx="71" cy="50" rx="69" ry="12"/>
+<circle cx="71" cy="50" r="39" fill="#f56635" stroke="none"/>
+<path d="M32 50a39 39 0 0 0 78 0Z" fill="url(#lines)" stroke="none"/>
+<path d="M2 50a69 12 0 0 0 138 0" stroke="#f8f7f2" stroke-width="6"/>
+<path d="M2 50a69 12 0 0 0 138 0"/>
+</g>
+<path d="M21 15v14m-7-7h14m93 44v10m-5-5h10"/><circle cx="108" cy="9" r="2" fill="currentColor"/>
+</svg>
+<h1>What’s on your mind?</h1>
+</div>
+<div id="log" role="log" aria-live="polite"></div>
+<form>
+<textarea maxlength="4000" rows="2" aria-label="Message Orbit" placeholder="Ask anything…" required></textarea>
+<div class="tools">
+<button type="button" id="mode" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg><span>News</span></button>
+<button id="send" aria-label="Send"><svg viewBox="0 0 24 24"><path d="M12 20V4m-7 7 7-7 7 7" stroke-width="2.3"/></svg></button>
+</div>
+</form>
+<div class="choices">
+<button data-q="Weather in Mumbai"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></svg>Weather</button>
+<button data-q="Latest news about science"><svg viewBox="0 0 24 24"><path d="M3 4h15v16H5a2 2 0 0 1-2-2ZM18 8h3v10q0 2-3 2M7 9h7M7 14h5"/></svg>Science news</button>
+<button data-q="What if gravity disappeared for five seconds?"><svg viewBox="0 0 24 24"><path d="m10 3 2 7 7 2-7 2-2 7-2-7-6-2 6-2ZM19 2v5m-2.5-2.5h5"/></svg>What if…</button>
+</div>
+</main>
+<footer>Connecting to Orbit…</footer>
+<script>
+const $ = selector => document.querySelector(selector)
+const input = $('textarea'), form = $('form'), log = $('#log'), mode = $('#mode')
+let turns = [], pending
+function bubble(text, user=false){
+  $('main').classList.add('active')
+  const el = document.createElement('article')
+  if(user) el.className='user'
+  el.textContent=text
+  log.append(el)
+  log.scrollTop=log.scrollHeight
+  return el
+}
+async function init(){
+  try{
+    const config = await (await fetch('/config')).json()
+    $('#mode span').textContent=config.cloud?'Search web':'News'
+    mode.title=config.cloud?'Require a web search':'Look up this topic on Google News'
+    $('footer').textContent=config.cloud?'OpenAI · Automatic web search · Check important answers':
+      'Local AI · Live weather, city time and news · '+config.model
+  }catch{
+    $('footer').textContent='Start python main.py and open http://127.0.0.1:8765'
+  }
+}
+init()
+mode.onclick=()=>mode.ariaPressed=String(mode.ariaPressed!=='true')
+function ready(){
+  pending=null
+  $('#send').disabled=mode.disabled=false
+  mode.ariaPressed='false'
+  input.focus()
+}
+$('#reset').onclick=()=>{
+  pending?.abort()
+  turns=[]
+  input.value=''
+  log.replaceChildren()
+  $('main').classList.remove('active')
+  ready()
+}
+for(const b of document.querySelectorAll('[data-q]')){
+  b.onclick=()=>{input.value=b.dataset.q;form.requestSubmit()}
+}
+input.onkeydown=e=>{
+  if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();form.requestSubmit()}
+}
+form.onsubmit=async e=>{
+  e.preventDefault()
+  const content=input.value.trim()
+  if(!content||pending)return
+  const request=pending=new AbortController()
+  const search=mode.ariaPressed==='true'
+  $('#send').disabled=mode.disabled=true
+  input.value=''
+  bubble(content,true)
+  const reply=bubble(search?'Searching…':'Thinking…')
+  const messages=[...turns.slice(-12),{role:'user',content}]
+  try{
+    const response=await fetch('/chat',{method:'POST',signal:request.signal,
+      headers:{'Content-Type':'application/json'},body:JSON.stringify({messages,search})})
+    const data=await response.json()
+    if(request!==pending)return
+    if(!response.ok){reply.textContent=data.error;return}
+    reply.textContent=data.answer
+    turns=[...messages,{role:'assistant',content:data.answer.slice(0,12000)}]
+    for(const source of data.sources){
+      if(!/^https?:\/\//i.test(source.url))continue
+      const link=document.createElement('a')
+      link.href=source.url
+      link.rel='noopener noreferrer'
+      link.target='_blank'
+      link.textContent='↗ '+source.title
+      reply.append(link)
+    }
+  }catch{
+    reply.textContent='Connection lost. Check the Python server and try again.'
+  }finally{
+    if(request===pending){ready();reply.scrollIntoView({block:'start'})}
+  }
+}
+</script>
+</html>
