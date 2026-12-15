@@ -36,7 +36,7 @@ textarea{border:none;resize:none;width:100%;font:17px/1.5 system-ui;padding:3px 
 #send:disabled{background:#b9bab4;cursor:wait}
 .choices{justify-content:center;margin:14px auto;flex-wrap:wrap}
 .choices svg{color:#bb4621}
-footer{text-align:center;color:#66675f;font-size:13px;padding:17px}
+footer a{display:inline;margin-left:10px}footer{text-align:center;color:#66675f;font-size:13px;padding:17px}
 @media(max-width:550px){header{padding:14px}.choices{gap:6px}.choices button{font-size:13px;padding:8px}#intro{margin-bottom:12px}form{padding:13px}}
 @media(max-height:570px){#art,.choices{display:none}#intro{margin:0}h1{font-size:28px}footer{padding:6px}}
 </style>
@@ -87,7 +87,57 @@ function bubble(text, user=false){
   log.scrollTop=log.scrollHeight
   return el
 }
+const staticPage = location.protocol==='file:' || location.hostname.endsWith('.github.io')
+function localLink(){
+  const link=document.createElement('a')
+  link.href='http://127.0.0.1:8765/'
+  link.textContent='Open local AI chat'
+  return link
+}
+async function lookup(url, signal){
+  const response=await fetch(url,{signal,credentials:'omit',referrerPolicy:'no-referrer'})
+  if(!response.ok)throw new Error('Lookup unavailable')
+  return response.json()
+}
+async function browserLookup(content,search,signal){
+  const q=content.trim().replace(/[?!.]+$/,'')
+  const news=q.match(/^(?:(?:show me|give me|what is|what's|the|latest|today's|top) )*(?:news|headlines)(?: (?:on|about|in|for|from) (.+))?$/i)
+  if(search||news){
+    const topic=news?.[1] || (news?'':q)
+    const params=new URLSearchParams({tags:'story',query:topic,hitsPerPage:20,restrictSearchableAttributes:'title,url'})
+    const data=await lookup('https://hn.algolia.com/api/v1/search_by_date?'+params,signal)
+    const sources=data.hits.filter(h=>h.title&&/^https?:\/\//i.test(h.url)).slice(0,5)
+      .map(h=>({title:h.title+' · '+new Date(h.created_at).toLocaleString(),url:h.url}))
+    return {answer:sources.length?'Recent stories shared on Hacker News, newest first':'No stories found. Try a different topic.',sources}
+  }
+  const city=q.match(/^(?:(?:what is|what's|what|how is|how's|the|current|local) )*(weather|temperature|time)(?: is it)? (?:in|at|for) (.+?)(?: today| right now| now)?$/i)
+  if(city){
+    const geo=await lookup('https://geocoding-api.open-meteo.com/v1/search?'+new URLSearchParams({name:city[2],count:1}),signal)
+    const place=geo.results?.[0]
+    if(!place)return {answer:'City not found. Try a different spelling.',sources:[]}
+    const name=[place.name,place.country].filter(Boolean).join(', ')
+    const url='https://api.open-meteo.com/v1/forecast?'+new URLSearchParams({
+      latitude:place.latitude,longitude:place.longitude,timezone:'auto',
+      current:'temperature_2m,relative_humidity_2m,wind_speed_10m,precipitation'})
+    const data=await lookup(url,signal)
+    const w=data.current
+    const answer=city[1].toLowerCase()==='time'
+      ?name+' · '+new Date().toLocaleString(undefined,{timeZone:data.timezone})
+      :name+' · '+w.time.replace('T',' ')+' local time\n'+w.temperature_2m+' °C · Humidity '+w.relative_humidity_2m+
+        '%\nWind '+w.wind_speed_10m+' km/h · Precipitation '+w.precipitation+' mm'
+    return {answer,sources:[{title:'Open-Meteo',url}]}
+  }
+  return {answer:'This page supports news, weather and city time. For AI questions, run python main.py on your computer and open the local chat.',sources:[],local:true}
+}
 async function init(){
+  if(staticPage){
+    $('footer').replaceChildren('Browser mode · Hacker News, weather and city time',localLink())
+    input.placeholder='Search news or ask for weather or city time…'
+    mode.title='Search Hacker News for this topic'
+    $('[data-q*="gravity"]').dataset.q='What time is it in Tokyo?'
+    $('[data-q*="Tokyo"]').lastChild.textContent='Tokyo time'
+    return
+  }
   try{
     const config = await (await fetch('/config')).json()
     $('#mode span').textContent=config.cloud?'Search web':'News'
@@ -132,12 +182,18 @@ form.onsubmit=async e=>{
   const reply=bubble(search?'Searching…':'Thinking…')
   const messages=[...turns.slice(-12),{role:'user',content}]
   try{
-    const response=await fetch('/chat',{method:'POST',signal:request.signal,
+    let data
+    if(staticPage){
+      data=await browserLookup(content,search,request.signal)
+    }else{
+      const response=await fetch('/chat',{method:'POST',signal:request.signal,
       headers:{'Content-Type':'application/json'},body:JSON.stringify({messages,search})})
-    const data=await response.json()
+      data=await response.json()
+      if(!response.ok){reply.textContent=data.error;return}
+    }
     if(request!==pending)return
-    if(!response.ok){reply.textContent=data.error;return}
     reply.textContent=data.answer
+    if(data.local){reply.append(localLink());return}
     turns=[...messages,{role:'assistant',content:data.answer.slice(0,12000)}]
     for(const source of data.sources){
       if(!/^https?:\/\//i.test(source.url))continue
@@ -149,7 +205,9 @@ form.onsubmit=async e=>{
       reply.append(link)
     }
   }catch{
-    reply.textContent='Connection lost. Check the Python server and try again.'
+    if(request!==pending)return
+    if(!input.value)input.value=content
+    reply.textContent=staticPage?'The live data service could not be reached. Try again.':'Orbit could not reach the local server. Restart python main.py and retry.'
   }finally{
     if(request===pending){ready();reply.scrollIntoView({block:'start'})}
   }

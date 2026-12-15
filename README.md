@@ -2,6 +2,10 @@
 
 A conversational assistant for your browser and terminal. Ask a question, follow up, or try a thought experiment like “What if Earth had two moons?” Orbit passes up to six previous exchanges along with your next message. New chat clears that context.
 
+## Browser demo
+
+[Open Orbit on GitHub Pages](https://g1oul.github.io/rule-based-chatbot/). The hosted page and a directly opened index.html use browser mode. News topics go to Hacker News via Algolia. Stories are ordered by submission time. Weather and city time use Open-Meteo. These lookups need internet access. For general AI questions, start the local server below and use **Open local AI chat** on the same computer.
+
 ## Run locally
 
 Use Python 3.10 or newer. No pip packages are required. Install [Ollama](https://ollama.com/download), start it, and run these commands in the repository folder.
