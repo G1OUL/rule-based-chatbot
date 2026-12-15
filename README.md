@@ -34,8 +34,14 @@ Restart with the variable unset to return to local mode. Keep keys out of Git an
 
 The default cloud model is `gpt-6.2-sol`. Set `OPENAI_MODEL` to another [web-search capable model](https://developers.openai.com/api/docs/guides/tools-web-search) if needed.
 
-## Terminal and testing
+## Terminal chat
 
-Run `python main.py --cli` for terminal chat. Use `/search topic` to request news or cloud web search, `/new` to reset, and `exit` to quit. Run `python -m unittest -v` for offline tests.
+Run `python main.py --cli` for terminal chat. Use `/search topic` to request news or cloud web search, `/new` to reset, and `exit` to quit.
+
+## Testing
+
+Run `python -m unittest -v` for offline tests.
+
+## Hosting
 
 The server listens on loopback only. Use `--port 9000` to change ports. Opening index.html directly or publishing only the HTML on GitHub Pages cannot run the Python backend. This development server is for personal use. Public hosting requires a production server, access controls and usage limits.
